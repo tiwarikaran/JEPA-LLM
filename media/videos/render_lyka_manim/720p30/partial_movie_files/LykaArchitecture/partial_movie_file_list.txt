@@ -1,0 +1,9 @@
+# This file records the segment order used by Manim.
+file 'file:/kaggle/working/JEPA-LLM/media/videos/render_lyka_manim/720p30/partial_movie_files/LykaArchitecture/a1659926acc480e893d8f72519019456b2dea6e58c5f0f43cc225244aca46731.mp4'
+file 'file:/kaggle/working/JEPA-LLM/media/videos/render_lyka_manim/720p30/partial_movie_files/LykaArchitecture/bd11a729390330c4a6c43de1adacbb366d68b982dc83d67a3533bf657d751e50.mp4'
+file 'file:/kaggle/working/JEPA-LLM/media/videos/render_lyka_manim/720p30/partial_movie_files/LykaArchitecture/94c05b76bd0be1940f8ccf10ba5dd18256e16f8c647cadc1b57aa2c096d45dea.mp4'
+file 'file:/kaggle/working/JEPA-LLM/media/videos/render_lyka_manim/720p30/partial_movie_files/LykaArchitecture/fd11b4c943a8b0d33cbd0ab805f4c2fdd9b244e748789f3752ea2f1048e017d9.mp4'
+file 'file:/kaggle/working/JEPA-LLM/media/videos/render_lyka_manim/720p30/partial_movie_files/LykaArchitecture/961d1988711dda45e35fb36405f3e72ccbef12cb239baa34ef31022b5918f3c2.mp4'
+file 'file:/kaggle/working/JEPA-LLM/media/videos/render_lyka_manim/720p30/partial_movie_files/LykaArchitecture/cd467f2f035f6736cb5a0bb01ea35febff45d453c1995e1460a5f32fdb170b3e.mp4'
+file 'file:/kaggle/working/JEPA-LLM/media/videos/render_lyka_manim/720p30/partial_movie_files/LykaArchitecture/cecd7c533fdd49d96c8f04c98a0d84eb697f64aaccd635a98b4d74975373f00d.mp4'
+file 'file:/kaggle/working/JEPA-LLM/media/videos/render_lyka_manim/720p30/partial_movie_files/LykaArchitecture/9cbc110e750f7336a0af256061a86914ad4da9d5f10ac77fcb974ef0a09a48c8.mp4'

@@ -133,12 +133,18 @@ class HybridTextJEPA(nn.Module):
         )
         self.predictor = JEPAPredictor(cfg)
 
+        self.apply(self._init_weights)
+
         self.lm_head = nn.Linear(cfg.dim, cfg.vocab_size, bias=False)
         self.lm_head.weight = self.context_encoder.tok_emb.weight
 
         self.target_encoder = copy.deepcopy(self.context_encoder)
         for p in self.target_encoder.parameters():
             p.requires_grad = False
+
+    def _init_weights(self, module):
+        if isinstance(module, (nn.Linear, nn.Embedding)):
+            nn.init.normal_(module.weight, mean=0.0, std=0.02)
 
     @torch.no_grad()
     def update_ema(self, momentum: float):
@@ -160,11 +166,11 @@ class HybridTextJEPA(nn.Module):
 
         with torch.no_grad():
             tgt_full = self.target_encoder(input_ids)
-            tgt_latents = tgt_full[:, split_idx:, :]
-            tgt_latents = F.normalize(tgt_latents, dim=-1)
+            tgt_latents = F.normalize(tgt_full[:, split_idx:, :], dim=-1)
 
         pred_latents = F.normalize(pred_latents, dim=-1)
-        jepa_loss = F.smooth_l1_loss(pred_latents, tgt_latents)
+        # Cosine distance puts JEPA loss on a balanced [0, 2] scale alongside LM loss
+        jepa_loss = (1.0 - (pred_latents * tgt_latents).sum(dim=-1)).mean()
 
         total_loss = (self.cfg.jepa_loss_weight * jepa_loss) + (self.cfg.lm_loss_weight * lm_loss)
         return total_loss, jepa_loss.detach(), lm_loss.detach()

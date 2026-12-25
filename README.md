@@ -1,29 +1,26 @@
-# Lyka-39M
+# Lyka-39M: Hybrid Text-JEPA Language & Embedding Model
 
 > **TL;DR (for folks with low attention — pun intended):**
-> Most tiny LLMs only predict the *next word*. **Lyka-39M** predicts the next word **and** forecasts the *meaning vectors* of the next 32 words (JEPA). Trained from scratch on WikiText, TinyStories, and Marcus Aurelius's *Meditations*, it exports to **~38 MB (INT8 ONNX)** for \$0 browser inference.
+> **Lyka-39M** jointly trains a 39.1M-parameter Transformer on next-word prediction and 32-token latent future prediction (JEPA). Trained from scratch on WikiText-103, TinyStories, and *Meditations*, it exports to **~38 MB (INT8 ONNX)** for client-side browser inference.
 
-## Technical Architecture
+![Figure 1: Lyka-39M Architecture](assets/lyka_architecture.png)
 
-![Lyka Technical Architecture](assets/lyka_architecture.gif)
+## Method
+Given a 512-token sequence split into a visible prefix \(x_{1:480}\) and masked future span \(x_{481:512}\), the Context Encoder \(f_\theta\) and bottleneck Predictor \(g_\phi\) optimize:
 
-- **Trainable Params:** `39.13M` (`30.2M` Context Encoder + `4.2M` Tied Embeddings + `4.7M` Bottleneck Predictor)
-- **Inference Size:** `34.39M` active params → **~38 MB** (`lyka-39m-int8.onnx`)
-- **Objective:** `Loss = 2.0 × Cosine_Distance(Predicted_32, EMA_Target_32) + 1.0 × Next_Token_CE`
-- **Training:** 6,000 steps (~393M tokens) on `2× NVIDIA T4` (~2.2 hrs)
+\[\mathcal{L} = 2.0 \cdot \big(1 - \cos(g_\phi(f_\theta(x_{1:480})),\, \text{sg}(f_{\bar{\theta}}(x_{481:512})))\big) + \mathcal{L}_{\text{CE}}\]
 
----
+- **Parameters:** `39.13M` trainable (`30.2M` Encoder, `4.2M` Tied Embeddings, `4.7M` Predictor); `34.39M` active at inference (`38 MB` INT8 ONNX).
+- **Training:** 6,000 steps (~393M tokens), AdamW (`lr=3e-4`), cosine schedule, EMA decay 0.996 → 1.0, on `2× NVIDIA T4`.
 
-## Benchmarks (Step 5999)
+## Evaluation (Step 5999)
 
-| Benchmark | Lyka-39M | Random |
-| :--- | :---: | :---: |
-| **BLiMP** (15 grammar/syntax tasks) | **56.77%** *(95.5% peak)* | 50.0% |
-| **WikiText-103** Val Perplexity | **253.94** | ~8,192 |
-| **Future-Passage Retrieval** (Context R@1 / R@5) | **19.0% / 55.0%** | 1.0% / 5.0% |
-| **JEPA Trajectory Retrieval** (Predictor R@1 / R@5) | **15.0% / 53.0%** | 1.0% / 5.0% |
-
----
+| Benchmark | Metric | Lyka-39M | Random |
+| :--- | :--- | :---: | :---: |
+| **BLiMP** (15 linguistic minimal-pair tasks) | Zero-Shot Acc. | **56.77%** | 50.0% |
+| **WikiText-103** (`validation`) | Perplexity | **253.94** | ~8,192 |
+| **Future-Passage Retrieval** (100 candidates, Context) | Recall@1 / Recall@5 | **19.0% / 55.0%** | 1.0% / 5.0% |
+| **JEPA Trajectory Retrieval** (100 candidates, Predictor) | Recall@1 / Recall@5 | **15.0% / 53.0%** | 1.0% / 5.0% |
 
 ## Usage
 
