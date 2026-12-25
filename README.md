@@ -7,14 +7,13 @@
 
 ## Method
 
-Given a 512-token sequence split into a visible prefix (`tokens 1..480`) and a masked future span (`tokens 481..512`), the Context Encoder and bottleneck Predictor minimize a joint objective:
+Given a 512-token sequence split into a visible prefix (\(x_{1:480}\)) and a masked future span (\(x_{481:512}\)), the Context Encoder and bottleneck Predictor minimize a joint objective:
 
-```text
-Total Loss = 2.0 × (1 - CosineSimilarity(Predicted_32, EMA_Target_32)) + 1.0 × NextToken_CrossEntropy
-```
+\[\mathcal{L}_{\text{total}} = 2.0 \cdot \Big(1 - \cos\big(\hat{z}_{481:512},\, z^{\text{EMA}}_{481:512}\big)\Big) + 1.0 \cdot \mathcal{L}_{\text{CE}}\]
 
 - **Parameters:** `39.13M` trainable (`30.2M` Context Encoder, `4.2M` Tied Embeddings, `4.7M` Predictor); `34.39M` active at inference (`~38 MB` INT8 ONNX).
-- **Training:** 6,000 steps (~393M tokens), AdamW (`lr = 3e-4`), cosine schedule, EMA decay `0.996 → 1.0`, on `2× NVIDIA T4`.
+- **EMA Teacher:** Slow moving average copy (`0.996 → 1.0`) with stop-gradient to prevent representation collapse.
+- **Training:** 6,000 steps (~393M tokens), AdamW (`lr = 3e-4`), cosine schedule, on `2× NVIDIA T4`.
 
 ## Training & Representation Diagnostics
 
