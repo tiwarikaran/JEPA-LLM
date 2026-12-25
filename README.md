@@ -3,7 +3,7 @@
 > **TL;DR (for folks with low attention — pun intended):**
 > **Lyka-39M** jointly trains a 39.1M-parameter Transformer on next-word prediction and 32-token latent future prediction (JEPA). Trained from scratch on WikiText-103, TinyStories, and *Meditations*, it exports to **~38 MB (INT8 ONNX)** for client-side browser inference.
 
-![Figure 1: Lyka-39M Architecture](assets/lyka_architecture.png)
+![Figure 1: Lyka-39M Architecture](assets/lyka_arch_v2.png)
 
 ## Method
 
