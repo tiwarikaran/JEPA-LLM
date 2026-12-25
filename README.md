@@ -6,12 +6,23 @@
 ![Figure 1: Lyka-39M Architecture](assets/lyka_architecture.png)
 
 ## Method
-Given a 512-token sequence split into a visible prefix \(x_{1:480}\) and masked future span \(x_{481:512}\), the Context Encoder \(f_\theta\) and bottleneck Predictor \(g_\phi\) optimize:
 
-\[\mathcal{L} = 2.0 \cdot \big(1 - \cos(g_\phi(f_\theta(x_{1:480})),\, \text{sg}(f_{\bar{\theta}}(x_{481:512})))\big) + \mathcal{L}_{\text{CE}}\]
+Given a 512-token sequence split into a visible prefix (`tokens 1..480`) and a masked future span (`tokens 481..512`), the Context Encoder and bottleneck Predictor minimize a joint objective:
 
-- **Parameters:** `39.13M` trainable (`30.2M` Encoder, `4.2M` Tied Embeddings, `4.7M` Predictor); `34.39M` active at inference (`38 MB` INT8 ONNX).
-- **Training:** 6,000 steps (~393M tokens), AdamW (`lr=3e-4`), cosine schedule, EMA decay 0.996 → 1.0, on `2× NVIDIA T4`.
+```text
+Total Loss = 2.0 × (1 - CosineSimilarity(Predicted_32, EMA_Target_32)) + 1.0 × NextToken_CrossEntropy
+```
+
+- **Parameters:** `39.13M` trainable (`30.2M` Context Encoder, `4.2M` Tied Embeddings, `4.7M` Predictor); `34.39M` active at inference (`~38 MB` INT8 ONNX).
+- **Training:** 6,000 steps (~393M tokens), AdamW (`lr = 3e-4`), cosine schedule, EMA decay `0.996 → 1.0`, on `2× NVIDIA T4`.
+
+## Training & Representation Diagnostics
+
+| Causal LM Loss | Held-Out Perplexity |
+| :---: | :---: |
+| ![Causal LM Loss](assets/curve_lm_loss.png) | ![Held-Out Perplexity](assets/curve_perplexity.png) |
+| **JEPA Future-Span Cosine Similarity** | **Embedding Effective Rank** |
+| ![JEPA Cosine Similarity](assets/curve_jepa_cos.png) | ![Embedding Effective Rank](assets/curve_eff_rank.png) |
 
 ## Evaluation (Step 5999)
 
