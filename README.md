@@ -9,19 +9,21 @@
 
 | Component / Term | Size | What It Does |
 | :--- | :---: | :--- |
-| **Context Encoder** | `30.2M` | 10-layer Transformer (\(d=512\), RoPE + SwiGLU) that reads visible text; **kept for browser inference**. |
+| **Context Encoder** | `30.2M` | 10-layer Transformer (`d=512`, RoPE + SwiGLU) that reads visible text; **kept for browser inference**. |
 | **Tied LM Head** | `4.2M` | Shares weights with input token embeddings (`8,192` BPE vocab) to predict the exact next word. |
-| **Bottleneck Predictor** | `4.7M` | Narrow 4-layer Transformer (\(d=256\)) that forecasts the latent vectors of the 32 hidden future tokens. |
+| **Bottleneck Predictor** | `4.7M` | Narrow 4-layer Transformer (`d=256`) that forecasts the latent vectors of the 32 hidden future tokens. |
 | **EMA Teacher** | `0` *(frozen)* | Exponential Moving Average copy (`0.996 → 1.0`) with **stop-gradient**; prevents representation collapse. |
 
 ## Method
 
-Given a 512-token sequence split into a visible prefix (\(x_{1:480}\)) and a masked future span (\(x_{481:512}\)), the Context Encoder and Predictor minimize a joint objective:
+Given a 512-token sequence split into a visible prefix (`tokens 1..480`) and a masked future span (`tokens 481..512`), the Context Encoder and Predictor minimize a joint objective:
 
-\[\mathcal{L}_{\text{total}} = 2.0 \cdot \Big(1 - \cos\big(\hat{z}_{481:512},\, z^{\text{EMA}}_{481:512}\big)\Big) + 1.0 \cdot \mathcal{L}_{\text{CE}}\]
+$$
+\(\mathcal{L}_{\text{total}} = 2.0 \cdot \Big(1 - \cos\big(\hat{z}_{481:512},\, z^{\text{EMA}}_{481:512}\big)\Big) + 1.0 \cdot \mathcal{L}_{\text{CE}}\)
+$$
 
 - **Active Inference Size:** `34.39M` parameters (`~38 MB` in INT8 ONNX) after discarding the Predictor and EMA Teacher.
-- **Training:** 6,000 steps (~393M tokens), AdamW (\(\text{lr} = 3 \times 10^{-4}\)), cosine schedule, on `2× NVIDIA T4`.
+- **Training:** 6,000 steps (~393M tokens), AdamW (`lr = 3e-4`), cosine schedule, on `2× NVIDIA T4`.
 
 ## Training & Representation Diagnostics
 
