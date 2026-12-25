@@ -1,4 +1,5 @@
 import os
+import re
 import urllib.request
 import numpy as np
 from datasets import load_dataset
@@ -6,66 +7,65 @@ from tokenizers import Tokenizer, models, pre_tokenizers, decoders, trainers
 from config import JEPAConfig
 
 def load_corpora():
-    print("Loading WikiStories from Hugging Face...")
+    print("Loading Wiki / Story Base from Hugging Face...")
     wiki_texts = []
-    for repo_name, split in [
-        ("vikram71198/WikiStories", "train"),
-        ("roneneldan/TinyStories", "train[:150000]"),
+    for repo_name, config_name, split in [
+        ("Salesforce/wikitext", "wikitext-103-raw-v1", "train[:120000]"),
+        ("roneneldan/TinyStories", None, "train[:120000]"),
     ]:
         try:
-            ds = load_dataset(repo_name, split=split)
+            ds = load_dataset(repo_name, config_name, split=split) if config_name else load_dataset(repo_name, split=split)
             col = "story" if "story" in ds.column_names else "text"
-            wiki_texts = [x[col] for x in ds if isinstance(x[col], str) and len(x[col].strip()) > 100]
-            print(f"Loaded {len(wiki_texts)} passages from {repo_name}")
-            break
-        except Exception as e:
-            print(f"Skipping {repo_name}: {e}")
-
-    print("Loading Marcus Aurelius - Meditations...")
-    meditations_texts = []
-    try:
-        ds_med = load_dataset("katherineli/meditations", split="train")
-        col = ds_med.column_names[0]
-        meditations_texts = [x[col] for x in ds_med if isinstance(x[col], str) and len(x[col].strip()) > 40]
-    except Exception:
-        url = "https://www.gutenberg.org/cache/epub/2680/pg2680.txt"
-        raw = urllib.request.urlopen(url).read().decode("utf-8", errors="ignore")
-        start = raw.find("FIRST BOOK")
-        end = raw.find("*** END OF THE PROJECT GUTENBERG")
-        body = raw[start:end] if start != -1 else raw
-        meditations_texts = [p.strip() for p in body.split("\n\n") if len(p.strip()) > 60]
-    print(f"Loaded {len(meditations_texts)} passages from Meditations")
-
-    print("Loading Godel, Escher, Bach (GEB)...")
-    geb_texts = []
-    for repo_name in [
-        "tatsu-lab/geb",
-        "the-eye-io/godel-escher-bach",
-        "manu/godel_escher_bach",
-        "nampdn-ai/geb",
-    ]:
-        try:
-            ds_geb = load_dataset(repo_name, split="train")
-            col = "text" if "text" in ds_geb.column_names else ds_geb.column_names[0]
-            geb_texts = [x[col] for x in ds_geb if isinstance(x[col], str) and len(x[col].strip()) > 80]
-            if geb_texts:
-                print(f"Loaded {len(geb_texts)} passages from {repo_name}")
+            wiki_texts = [x[col].strip() for x in ds if isinstance(x[col], str) and len(x[col].strip()) > 120 and not x[col].strip().startswith("=")]
+            if wiki_texts:
+                print(f"Loaded {len(wiki_texts)} passages from {repo_name}")
                 break
         except Exception as e:
             print(f"Skipping {repo_name}: {e}")
 
-    # Optional local fallback if user places geb.txt inside data/
-    local_geb = os.path.join(os.path.dirname(__file__), "data", "geb.txt")
-    if not geb_texts and os.path.exists(local_geb):
-        with open(local_geb, "r", encoding="utf-8", errors="ignore") as f:
-            raw_geb = f.read()
-        geb_texts = [p.strip() for p in raw_geb.split("\n\n") if len(p.strip()) > 80]
-        print(f"Loaded {len(geb_texts)} passages from local {local_geb}")
+    story_texts = []
+    try:
+        ds_stories = load_dataset("roneneldan/TinyStories", split="train[:80000]")
+        story_texts = [x["story"].strip() for x in ds_stories if isinstance(x["story"], str) and len(x["story"].strip()) > 100]
+        print(f"Loaded {len(story_texts)} narrative passages from TinyStories")
+    except Exception as e:
+        print(f"TinyStories optional load skipped: {e}")
+
+    print("Loading Marcus Aurelius - Meditations (Project Gutenberg)...")
+    url = "https://gutenberg.org"
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    raw = urllib.request.urlopen(req).read().decode("utf-8", errors="ignore")
+    raw = raw.replace("\r\n", "\n")
+    start = raw.find("FIRST BOOK")
+    end = raw.find("*** END OF THE PROJECT GUTENBERG")
+    body = raw[start:end] if start != -1 else raw
+    meditations_texts = [re.sub(r"\s+", " ", p).strip() for p in body.split("\n\n") if len(p.strip()) > 60]
+    print(f"Loaded {len(meditations_texts)} distinct passages from Meditations")
+
+    print("Loading Godel, Escher, Bach (GEB)...")
+    geb_texts = []
+    candidate_paths = [
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "geb.txt"),
+    ]
+    if os.path.exists("/kaggle/input"):
+        for root, _, files in os.walk("/kaggle/input"):
+            for fname in files:
+                if "geb" in fname.lower() or "godel" in fname.lower() or "escher" in fname.lower():
+                    candidate_paths.append(os.path.join(root, fname))
+
+    for path in candidate_paths:
+        if os.path.exists(path) and path.endswith(".txt"):
+            with open(path, "r", encoding="utf-8", errors="ignore") as f:
+                raw_geb = f.read().replace("\r\n", "\n")
+            geb_texts = [re.sub(r"\s+", " ", p).strip() for p in raw_geb.split("\n\n") if len(p.strip()) > 80]
+            if geb_texts:
+                print(f"Loaded {len(geb_texts)} passages from {path}")
+                break
 
     if not geb_texts:
-        print("Warning: No GEB dataset found on HF or data/geb.txt. Continuing with WikiStories + Meditations.")
+        print("Note: GEB is under copyright so it is not hosted publicly on Hugging Face. To include it, upload your geb.txt as a Kaggle Dataset (or data/geb.txt) and re-run.")
 
-    return wiki_texts, meditations_texts, geb_texts
+    return wiki_texts, story_texts, meditations_texts, geb_texts
 
 def build_tokenizer(texts, vocab_size, save_path):
     tokenizer = Tokenizer(models.BPE(unk_token="<unk>"))
@@ -86,11 +86,15 @@ def main():
     os.makedirs(cfg.save_dir, exist_ok=True)
     tok_path = os.path.join(cfg.save_dir, "tokenizer.json")
 
-    wiki_texts, med_texts, geb_texts = load_corpora()
+    wiki_texts, story_texts, med_texts, geb_texts = load_corpora()
 
-    # Balance corpus: WikiStories base + upsampled Meditations & GEB (~10-15% each)
-    geb_upsample = 8 if len(geb_texts) > 0 else 0
-    combined_texts = wiki_texts[:110000] + (med_texts * 15) + (geb_texts * geb_upsample)
+    geb_upsample = 10 if len(geb_texts) > 0 else 0
+    combined_texts = (
+        wiki_texts[:60000]
+        + story_texts[:60000]
+        + (med_texts * 25)
+        + (geb_texts * geb_upsample)
+    )
     np.random.seed(42)
     np.random.shuffle(combined_texts)
 
