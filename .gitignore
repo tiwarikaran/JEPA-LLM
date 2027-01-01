@@ -2,6 +2,19 @@
 __pycache__/
 *.py[codz]
 *$py.class
+.venv/
+__pycache__/
+*.py[cod]
+*.pt
+*.pth
+*.bin
+*.mp4
+media/
+assets/
+render_lyka_manim.py
+index.html
+temp/
+.DS_Store
 
 # C extensions
 *.so
